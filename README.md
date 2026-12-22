@@ -23,6 +23,7 @@ department when it cannot confidently resolve an issue.
 | Maryam Musa | CST/22/SWE/00840 |  | Backend & API Engineering | Member |
 | Salma Nasir Garba | CST/22/SWE/00841 |  | QA, Testing & DevOps | QA & Test Engineer (Code Reviewer) |
 | Anthony Mario Chukwudalu Aniude | CST/22/SWE/00811 |  | QA, Testing & DevOps | QA & Test Engineer (Code Reviewer) |
+| Abdullahi isah | CST/23/SWE/01131 | DanEesah3330 | Frontend / Mobile Engineering | Member |
 
 ## Setup
 Use Python 3.10–3.12 (the pinned torch does not support 3.13).
