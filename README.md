@@ -21,8 +21,9 @@ department when it cannot confidently resolve an issue.
 | Hassan Hassan | CST/22/SWE/00821 | Husnain134 | QA, Testing & DevOps | Subteam Lead, DevOps / Repository Manager |
 | Ali Yakubu | CST/22/SWE/00851 |  | Frontend / Mobile Engineering | Subteam Lead |
 | Maryam Musa | CST/22/SWE/00840 |  | Backend & API Engineering | Member |
-| Salma Nasir Garba | CST/22/SWE/00841 |  | QA, Testing & DevOps | QA & Test Engineer (Code Reviewer) |
+| Salma Nasir Garba | CST/22/SWE/00841 | miss-naseer | QA, Testing & DevOps | QA & Test Engineer (Code Reviewer) |
 | Anthony Mario Chukwudalu Aniude | CST/22/SWE/00811 |  | QA, Testing & DevOps | QA & Test Engineer (Code Reviewer) |
+| Abdullahi Isah | cst/23/SWE/OO1131| 
 
 ## Setup
 Use Python 3.10–3.12 (the pinned torch does not support 3.13).
