@@ -1,12 +1,12 @@
-  Virtual environments
+# Virtual environments
 venv/
 .venv/
 env/
 
-  Environment
+# Environment
 .env
 
-  Model weights (NEVER commit)
+# Model weights (NEVER commit)
 *.bin
 *.safetensors
 *.pt
@@ -15,20 +15,20 @@ env/
 models/
 huggingface/
 
-  Data / runtime
+# Data / runtime
 data/*.json
 data/*.db
 data/*.sqlite
 !data/.gitkeep
 
-  Python
+# Python
 __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
 *.egg-info/
 
- IDE / OS
+# IDE / OS
 .vscode/
 .idea/
 .DS_Store
