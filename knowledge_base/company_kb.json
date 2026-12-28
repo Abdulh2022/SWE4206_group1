@@ -1,0 +1,32 @@
+[
+  {
+    "id": "KB001", "topic": "hours", "department": "General Support",
+    "keywords": ["opening hours", "business hours", "working hours", "hours of operation", "when do you open", "what time do you open", "when are you open"],
+    "answer": "We open at 8 AM WAT on weekdays."
+  },
+  {
+    "id": "KB002", "topic": "payments", "department": "Billing",
+    "keywords": ["payment methods", "payment options", "how can i pay", "how do i pay", "accept cards", "accept bank transfers"],
+    "answer": "We accept debit cards and bank transfers."
+  },
+  {
+    "id": "KB003", "topic": "password", "department": "Technical Support",
+    "keywords": ["reset my password", "reset a password", "password reset", "forgot my password", "forgotten password"],
+    "answer": "Select Forgot password on the sign-in page and follow the link sent to your email."
+  },
+  {
+    "id": "KB004", "topic": "refunds", "department": "Billing",
+    "keywords": ["refund policy", "refund rules", "refund window", "request a refund", "refund deadline"],
+    "answer": "You can request a refund within 14 days of purchase."
+  },
+  {
+    "id": "KB005", "topic": "cancellation", "department": "General Support",
+    "keywords": ["how do i cancel", "how can i cancel", "cancel my subscription", "cancellation policy", "cancel a subscription"],
+    "answer": "Open Account Settings, select Subscription and choose Cancel."
+  },
+  {
+    "id": "KB006", "topic": "shipping", "department": "General Support",
+    "keywords": ["standard shipping", "shipping time", "delivery time", "how long does shipping take"],
+    "answer": "Standard shipping takes 3 to 5 business days."
+  }
+]

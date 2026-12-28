@@ -2,7 +2,7 @@
 
 **Course:** SWE4206 — Open-Source Software Development and Applications
 **Group:** 1
-**Model:** Qwen2.5-1.5B-Instruct (Apache 2.0) — https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct
+**Model:** [Qwen2.5-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct) via local Ollama
 
 ## Overview
 A customer support agent that understands enquiries, complaints, reports, and
@@ -26,7 +26,7 @@ department when it cannot confidently resolve an issue.
 | Abdullahi Isah | cst/23/SWE/OO1131| 
 
 ## Setup
-Use Python 3.10–3.12 (the pinned torch does not support 3.13).
+Use Python 3.11 or 3.12. Follow the [model setup](docs/MODEL_CARD.md) before running live inference.
 
 ```bash
 git clone <repo-url>
@@ -48,10 +48,10 @@ pytest -q
 ```
 
 ## Model
-- **Model:** Qwen/Qwen2.5-1.5B-Instruct
-- **Params:** 1.5B
-- **License:** Apache 2.0
-- **Source:** https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct
+- **Model:** Qwen/Qwen2.5-3B-Instruct
+- **Params:** 3B class
+- **License:** [Qwen Research License](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/blob/main/LICENSE)
+- **Source:** https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF
 - Weights are loaded dynamically at runtime and are **never committed** to Git.
 
 ## Use Cases (max 3)
@@ -72,4 +72,4 @@ Qwen2.5 wrapper) → Knowledge base + ticket store.
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
-Project code: MIT. Model: Apache 2.0.
+Project code: MIT. Model: Qwen Research License.
