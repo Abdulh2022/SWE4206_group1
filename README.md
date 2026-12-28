@@ -57,7 +57,7 @@ A successful run returns the weekday opening time and `escalate=False`.
 If the model is unavailable, the agent requests a handoff. This direct check
 does not create tickets.
 
-## Run the customer chat and API
+## Run the customer chat, staff dashboard and API
 
 Start Ollama, then run `python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000`.
 Open [FastAPI docs](http://127.0.0.1:8000/docs) to try the routes with fictional data.
@@ -71,7 +71,17 @@ Use **Send** or Enter to ask a question. **Talk to a Human** sends a typed
 description or reuses the last question if the composer is empty. A confirmed
 handoff shows the saved ID and department. An uncertain response requires
 checking the queue before retrying. **New Session** clears only the browser
-session's chat state. The staff dashboard is not mounted in this phase.
+session's chat state.
+
+Open **Staff Dashboard** in the same window. The queue starts with open
+tickets. Select a row or enter its ID and click **Load ticket**. Check the
+customer message, choose **In progress** or **Resolved**, then click
+**Save status**. The queue reloads with the same filter. Select **All** to
+see a ticket that moved out of the current view. Use **Refresh** to see
+changes from another session. Anyone with access to this demo can view and
+edit tickets, so keep it local and use fictional messages.
+
+To test the same workflow directly in FastAPI, use these requests.
 
 - Send `{"message":"When do you open?"}` to `POST /chat`. A successful FAQ
   answer has a null ticket ID and leaves the queue unchanged.

@@ -64,6 +64,23 @@ The server does not deduplicate independent submissions across sessions.
 If a response times out the client cannot determine whether a ticket was saved.
 Check the queue instead of automatically resending.
 
+## Check the staff dashboard
+
+Run `python -m pytest -q tests/test_dashboard.py` for the offline queue and
+save checks. For a browser test, start both services as above with a fresh
+test database. Keep the same database path when restarting FastAPI.
+
+| Browser action | Expected result |
+| --- | --- |
+| Open Staff Dashboard before sending a message | The Open filter shows an empty queue. |
+| Send "You charged me twice" and "My server is not working" in Customer Support | The dashboard lists two open tickets. Select the [Billing row](evidence/phase4-open.png) and compare its ID and message with chat. |
+| Save the Billing ticket as In progress | Only the technical ticket remains under Open. Find the Billing ticket under In progress. |
+| Enter the Billing ID, load it and save as Resolved | The In progress queue empties. The [Resolved filter](evidence/phase4-resolved.png) shows the same ID. |
+| Choose All, then try a fractional ID and a missing ID | The previous details clear and Save status stays disabled. |
+| Load the open ticket, stop FastAPI and try to save it as Resolved | The save reports a connection error. Refresh reports an unavailable queue. |
+| Restart FastAPI and refresh | Billing stays resolved and Technical Support stays open. |
+| Ask "When do you open?" in a new session with Ollama running | The answer leaves the count at two. Talk to a Human then creates a third ticket visible under All. |
+
 ## Earlier rehearsal
 
 The original combined run of PRs #6 and #8 with the AI files passed 72

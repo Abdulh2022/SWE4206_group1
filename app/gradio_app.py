@@ -3,6 +3,7 @@
 import gradio as gr
 
 from app.chat import Conversation, submit
+from app.dashboard import build_dashboard
 
 
 def render(session, draft):
@@ -57,62 +58,65 @@ CUSTOM_CSS = """
 with gr.Blocks(
     theme=gr.themes.Soft(), css=CUSTOM_CSS, title="AI Customer Support"
 ) as demo:
-    gr.Markdown(
-        """
-        # 🤖 AI Customer Support Assistant
+    with gr.Tab("Customer Support"):
+        gr.Markdown(
+            """
+            # 🤖 AI Customer Support Assistant
 
-        Send a question, or describe your issue and select **Talk to a Human** to open a ticket.
-        """,
-        elem_id="main-title",
-    )
-
-    status = gr.Markdown(Conversation().banner, elem_id="status")
-
-    chatbot = gr.Chatbot(
-        label="Support Conversation",
-        height=430,
-        type="messages",
-        render_markdown=False,
-        elem_id="chatbot",
-        show_copy_button=True,
-        avatar_images=(None, None),
-    )
-
-    with gr.Row():
-        message = gr.Textbox(
-            placeholder="Type your message here...",
-            show_label=False,
-            elem_id="composer",
-            scale=8,
-            lines=1,
+            Send a question, or describe your issue and select **Talk to a Human** to open a ticket.
+            """,
+            elem_id="main-title",
         )
 
-        send = gr.Button("Send", variant="primary", scale=1)
+        status = gr.Markdown(Conversation().banner, elem_id="status")
 
-    with gr.Row():
-        human_button = gr.Button("👤 Talk to a Human", variant="secondary")
+        chatbot = gr.Chatbot(
+            label="Support Conversation",
+            height=430,
+            type="messages",
+            render_markdown=False,
+            elem_id="chatbot",
+            show_copy_button=True,
+            avatar_images=(None, None),
+        )
 
-        new_button = gr.Button("➕ New Session", variant="stop")
+        with gr.Row():
+            message = gr.Textbox(
+                placeholder="Type your message here...",
+                show_label=False,
+                elem_id="composer",
+                scale=8,
+                lines=1,
+            )
 
-    # All entry points share a queue, so a handoff cannot race an in-flight chat.
-    session = gr.State(Conversation())
-    outputs = [chatbot, message, status, session, send, human_button, new_button]
-    options = dict(
-        outputs=outputs,
-        concurrency_id="support-chat",
-        concurrency_limit=1,
-        trigger_mode="once",
-        show_progress="hidden",
-        api_name=False,
-    )
-    gr.on(
-        triggers=[send.click, message.submit],
-        fn=send_message,
-        inputs=[message, session],
-        **options,
-    )
-    human_button.click(request_human, inputs=[message, session], **options)
-    new_button.click(new_session, **options)
+            send = gr.Button("Send", variant="primary", scale=1)
+
+        with gr.Row():
+            human_button = gr.Button("👤 Talk to a Human", variant="secondary")
+
+            new_button = gr.Button("➕ New Session", variant="stop")
+
+        # All entry points share a queue, so a handoff cannot race an in-flight chat.
+        session = gr.State(Conversation())
+        outputs = [chatbot, message, status, session, send, human_button, new_button]
+        options = dict(
+            outputs=outputs,
+            concurrency_id="support-chat",
+            concurrency_limit=1,
+            trigger_mode="once",
+            show_progress="hidden",
+            api_name=False,
+        )
+        gr.on(
+            triggers=[send.click, message.submit],
+            fn=send_message,
+            inputs=[message, session],
+            **options,
+        )
+        human_button.click(request_human, inputs=[message, session], **options)
+        new_button.click(new_session, **options)
+
+    build_dashboard()
 
 
 if __name__ == "__main__":
