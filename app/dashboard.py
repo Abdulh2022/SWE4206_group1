@@ -1,123 +1,182 @@
-"""Staff dashboard. Frontend subteam (Muhammad) owns this file.
+"""Staff queue and ticket editor for the shared Gradio application."""
 
-Exposes two things:
+from app import api_client
 
-* ``rows_from_tickets(tickets)`` — a pure helper (no network, no imports)
-  that turns a list of ticket dictionaries into rows for a Gradio Dataframe.
-* ``build_dashboard()`` — creates a Gradio ``Tab`` that lets staff list,
-  filter, inspect and update support tickets.
-
-The client functions (``get_tickets``, ``get_ticket``, ``update_ticket``) are
-owned by Ali in ``app/api_client.py``. Until that file lands, the importer falls
-back to no-op stubs so this module can still be imported and tested on its own.
-
-Ali's main file calls ``build_dashboard()`` inside his ``gr.Blocks(...)``
-context, so the ``with gr.Tab(...)`` in here attaches to that active layout.
-"""
-import importlib
-
-# The columns the staff table shows, and the ticket keys that feed them.
-COLUMNS = ["ID", "Message", "Department", "Category", "Status", "Created"]
+COLUMNS = ["ID", "Message", "Department", "Category", "Status", "Created (UTC)"]
 KEYS = ["id", "message", "department", "category", "status", "created_at"]
-
-STATUS_CHOICES = ["open", "in_progress", "resolved"]
+STATUS_LABELS = {"open": "Open", "in_progress": "In progress", "resolved": "Resolved"}
+STATUS_CHOICES = list(STATUS_LABELS)
+FILTERS = {"All": None, **{label: key for key, label in STATUS_LABELS.items()}}
 
 
 def rows_from_tickets(tickets):
-    """Convert a list of ticket dicts into table rows (pure, testable)."""
+    """Keep the database ID in each row, independent of sorting and filtering."""
     return [[ticket.get(key, "") for key in KEYS] for ticket in tickets]
 
 
-def _load_client():
-    """Import Ali's client functions, or return no-op stubs if missing."""
+def load_queue(label):
+    """Return the current rows and a separate message for empty or failed loads."""
     try:
-        client = importlib.import_module("app.api_client")
-    except ImportError:
-        client = None
+        tickets = api_client.get_tickets(status=FILTERS[label])
+    except api_client.ServiceError as exc:
+        return [], f"Queue unavailable. {exc}"
+    if not tickets:
+        return [], "No matching tickets."
+    count = len(tickets)
+    return rows_from_tickets(tickets), f"{count} ticket{'s' if count != 1 else ''}"
 
-    def _unavailable(*_args, **_kwargs):
-        raise RuntimeError("Support service is not reachable yet.")
 
-    return {
-        "get_tickets": getattr(client, "get_tickets", _unavailable),
-        "get_ticket": getattr(client, "get_ticket", _unavailable),
-        "update_ticket": getattr(client, "update_ticket", _unavailable),
-    }
+def parse_id(value):
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    if (
+        isinstance(value, str)
+        and value.isascii()
+        and value.isdigit()
+        and len(value) <= 19
+    ):
+        value = int(value)
+    if type(value) is not int or not 1 <= value <= 2**63 - 1:
+        raise api_client.ServiceError("Enter a positive ticket ID.")
+    return value
+
+
+def save_status(loaded_id, entered_id, status):
+    """Only update the record the staff member has actually inspected."""
+    if parse_id(entered_id) != loaded_id:
+        raise api_client.ServiceError("Load this ticket before saving.")
+    if status not in STATUS_CHOICES:
+        raise api_client.ServiceError("Choose a status before saving.")
+    # The client verifies both the ID and status returned by PATCH.
+    updated = api_client.update_ticket(loaded_id, status)
+    return f"Ticket #{updated['id']} saved as {STATUS_LABELS[updated['status']]}."
 
 
 def build_dashboard():
-    """Create the Staff Dashboard tab inside the surrounding Blocks context."""
+    """Attach the staff tab to Ali's existing Blocks instance."""
     import gradio as gr
 
-    client = _load_client()
-
-    with gr.Tab("Staff Dashboard"):
+    with gr.Tab("Staff Dashboard", elem_id="staff-tab") as tab:
+        gr.Markdown(
+            "## Support tickets\nSelect a row or enter a ticket ID to review a request."
+        )
+        with gr.Row():
+            status_filter = gr.Radio(
+                choices=list(FILTERS),
+                value="Open",
+                label="Filter by status",
+                elem_id="queue-filter",
+                scale=4,
+            )
+            refresh = gr.Button("Refresh", scale=1)
+        queue_info = gr.Markdown(elem_id="queue-info")
         table = gr.Dataframe(
             headers=COLUMNS,
+            datatype=["number", "str", "str", "str", "str", "str"],
+            type="array",
             interactive=False,
             wrap=True,
-            label="Support tickets",
+            show_label=False,
+            elem_id="ticket-table",
+            height=300,
         )
-        status_msg = gr.Markdown()
-
+        loaded_id = gr.State(None)
         with gr.Row():
-            status_filter = gr.Dropdown(
-                choices=STATUS_CHOICES,
-                value="open",
-                label="Status",
-            )
-            refresh = gr.Button("Refresh")
-
-        with gr.Row():
-            ticket_id = gr.Number(
+            # Keep the exact input so a fractional ID cannot round to a real ticket.
+            ticket_id = gr.Textbox(
                 label="Ticket ID",
-                precision=0,
-                minimum=1,
-                value=1,
+                placeholder="Enter a positive whole number",
+                lines=1,
+                elem_id="ticket-id",
             )
-            detail = gr.Textbox(label="Message", interactive=False, lines=3)
-
+            lookup = gr.Button("Load ticket")
+        notice = gr.Markdown(elem_id="ticket-notice")
+        detail = gr.Textbox(
+            label="Customer message",
+            interactive=False,
+            lines=3,
+            elem_id="ticket-detail",
+        )
         with gr.Row():
             new_status = gr.Dropdown(
-                choices=STATUS_CHOICES,
+                choices=[(label, key) for key, label in STATUS_LABELS.items()],
                 label="New status",
+                interactive=False,
+                elem_id="ticket-status",
             )
-            save = gr.Button("Save", variant="primary")
+            save = gr.Button("Save status", variant="primary", interactive=False)
 
-        def refresh_table(status):
+        def cleared(note=""):
+            return (
+                None,
+                "",
+                gr.update(value=None, interactive=False),
+                gr.update(interactive=False),
+                note,
+            )
+
+        def refresh_table(label, note=""):
+            rows, summary = load_queue(label)
+            return (
+                gr.update(value=rows, visible=bool(rows)),
+                summary,
+                None,
+                *cleared(note),
+            )
+
+        def show_ticket(value):
             try:
-                tickets = client["get_tickets"](status=status)
-            except Exception:  # noqa: BLE001 - clean message, never crash the tab
-                return (
-                    gr.Dataframe(value=None, headers=COLUMNS),
-                    "⚠️ Could not reach the support service.",
-                )
-            if not tickets:
-                return (
-                    gr.Dataframe(value=None, headers=COLUMNS),
-                    "No matching tickets.",
-                )
-            return gr.Dataframe(value=rows_from_tickets(tickets), headers=COLUMNS), ""
+                ticket = api_client.get_ticket(parse_id(value))
+            except api_client.ServiceError as exc:
+                return value, *cleared(str(exc))
+            key = ticket["id"]
+            info = f"Ticket #{key} · {ticket['department']} · {STATUS_LABELS[ticket['status']]}"
+            return (
+                str(key),
+                key,
+                ticket["message"],
+                gr.update(value=ticket["status"], interactive=True),
+                gr.update(interactive=True),
+                info,
+            )
 
-        def show_ticket(ticket_id):
+        def select_row(evt: gr.SelectData):
+            # row_value follows the displayed row, unlike its position in the API list.
+            return show_ticket(evt.row_value[0] if evt.row_value else None)
+
+        def update_status(selected, entered, status, label):
             try:
-                ticket = client["get_ticket"](int(ticket_id))
-            except Exception:  # noqa: BLE001
-                return "Ticket not found."
-            return ticket.get("message", "") if ticket else "Ticket not found."
+                note = save_status(selected, entered, status)
+            except api_client.ServiceError as exc:
+                # Keep the existing table and selection for review after a failed save.
+                return (*[gr.skip() for _ in range(7)], str(exc))
+            return refresh_table(label, note)
 
-        def update_status(ticket_id, new_status):
-            if not new_status:
-                return status_msg.value
-            try:
-                updated = client["update_ticket"](int(ticket_id), new_status)
-            except Exception:  # noqa: BLE001
-                return "⚠️ Could not save the status."
-            if updated and updated.get("id") == int(ticket_id):
-                return f"✅ Ticket #{ticket_id} set to {new_status}."
-            return "⚠️ Update failed."
-
-        refresh.click(refresh_table, [status_filter], [table, status_msg])
-        status_filter.change(refresh_table, [status_filter], [table, status_msg])
-        ticket_id.change(show_ticket, [ticket_id], [detail])
-        save.click(update_status, [ticket_id, new_status], [status_msg])
+        editor = [loaded_id, detail, new_status, save, notice]
+        all_outputs = [table, queue_info, ticket_id, *editor]
+        options = dict(
+            concurrency_id="ticket-queue", concurrency_limit=1, api_name=False
+        )
+        gr.on(
+            triggers=[tab.select, refresh.click, status_filter.input],
+            fn=refresh_table,
+            inputs=[status_filter],
+            outputs=all_outputs,
+            trigger_mode="always_last",
+            **options,
+        )
+        ticket_id.input(lambda: cleared(), inputs=[], outputs=editor, **options)
+        gr.on(
+            triggers=[lookup.click, ticket_id.submit],
+            fn=show_ticket,
+            inputs=[ticket_id],
+            outputs=[ticket_id, *editor],
+            **options,
+        )
+        table.select(select_row, inputs=[], outputs=[ticket_id, *editor], **options)
+        save.click(
+            update_status,
+            inputs=[loaded_id, ticket_id, new_status, status_filter],
+            outputs=all_outputs,
+            **options,
+        )

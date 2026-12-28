@@ -17,8 +17,10 @@ huggingface/
 
 # Data / runtime
 data/*.json
-data/*.db
-data/*.sqlite
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
 !data/.gitkeep
 
 # Python
