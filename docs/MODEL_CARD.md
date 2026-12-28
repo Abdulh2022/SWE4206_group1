@@ -2,8 +2,12 @@
 
 The team selected Alibaba Qwen's [Qwen2.5-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct).
 The weights use the [Qwen Research License](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/blob/main/LICENSE).
-The MIT license covers project code. Confirm the research license meets the
-course's open-model requirement before submission.
+The MIT license covers project code. The [GGUF license](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/blob/main/LICENSE)
+limits use to noncommercial research or evaluation. Commercial use requires
+a separate license. This restriction conflicts with [section 6 of the Open
+Source Definition](https://opensource.org/osd). Clarify course eligibility
+before describing this model as open source. The local SHA-256 below matches
+the [published Q4_K_M file](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/blob/main/qwen2.5-3b-instruct-q4_k_m.gguf).
 
 ## Local setup
 
