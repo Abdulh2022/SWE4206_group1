@@ -57,11 +57,21 @@ A successful run returns the weekday opening time and `escalate=False`.
 If the model is unavailable, the agent requests a handoff. This direct check
 does not create tickets.
 
-## Run the integrated API
+## Run the customer chat and API
 
 Start Ollama, then run `python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000`.
 Open [FastAPI docs](http://127.0.0.1:8000/docs) to try the routes with fictional data.
-The standalone Gradio chat still uses demo replies. Use the API for integration checks.
+In a second terminal, activate the same environment and run
+`python -m app.gradio_app` from the project root. Open the local URL printed
+by Gradio. The original `python gradio_app.py` command also works.
+If the API uses a different port, set `API_BASE_URL` in the frontend environment
+or the project-root `.env` before starting Gradio.
+
+Use **Send** or Enter to ask a question. **Talk to a Human** sends a typed
+description or reuses the last question if the composer is empty. A confirmed
+handoff shows the saved ID and department. An uncertain response requires
+checking the queue before retrying. **New Session** clears only the browser
+session's chat state. The staff dashboard is not mounted in this phase.
 
 - Send `{"message":"When do you open?"}` to `POST /chat`. A successful FAQ
   answer has a null ticket ID and leaves the queue unchanged.
@@ -76,7 +86,7 @@ Existing environment variables take priority. The default database is
 `data/tickets.db`. If your earlier checkout used `tickets.db` at the project
 root, set `TICKETS_DB=tickets.db` to keep reading that queue. The application
 creates missing parent folders. It does not move existing databases.
-See [workflow verification](docs/FAQ_AND_TICKET_TESTS.md) for the test steps.
+See [workflow verification](docs/FAQ_AND_TICKET_TESTS.md) for API and browser checks.
 
 ## Use Cases (max 3)
 1. Customer enquiry answered from the company knowledge base.

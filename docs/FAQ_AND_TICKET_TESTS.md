@@ -42,10 +42,32 @@ Remove-Item Env:RUN_LIVE_QWEN
 | Status changes | Filter by status and confirm the resolved record persists in a fresh Python process |
 | Storage failure | HTTP 503 without a confirmation ID. Verify normal writes resume when storage is restored. |
 
+## Check the customer chat
+
+Run `python -m pytest -q tests/test_chat.py` for the offline HTTP and session tests.
+The [startup instructions](../README.md) cover running FastAPI and Gradio
+in separate terminals. Use an isolated `TICKETS_DB` for demonstrations.
+
+| Browser action | Check |
+| --- | --- |
+| Click Talk to a Human without a message | Ask for a description and keep the queue unchanged. |
+| Type “When do you open?” and press Enter | Show the full [live FAQ response](evidence/live-faq.png) without a ticket. |
+| Click Talk to a Human twice after the FAQ | POST /tickets saves the last question once. The banner uses the returned id. |
+| Start a new session and send “You charged me twice” | POST /chat returns a [Billing ticket](evidence/billing.png). Verify ticket_id against GET /tickets/{ticket_id}. The manual button must reuse this ID. |
+| Open a second private browser session | Start with a blank chat. A new manual request must leave the first session unchanged. |
+| Ask about unsupported corporate pricing | A General Support ticket is created. |
+| Stop the API and send a question | Show the [connection warning](evidence/offline.png) and retain the draft. |
+
+The screenshots use fictional messages and a temporary database. IDs will
+vary. Duplicate protection applies to the latest message within one session.
+The server does not deduplicate independent submissions across sessions.
+If a response times out the client cannot determine whether a ticket was saved.
+Check the queue instead of automatically resending.
+
 ## Earlier rehearsal
 
 The original combined run of PRs #6 and #8 with the AI files passed 72
 checks using a test-only adapter replacement. Those results predate the
 permanent FastAPI connection. They exclude the separate PR #9 tests that
 expect title-case intents and General instead of the agreed lowercase
-labels and General Support. The Gradio frontend needs its own integration test.
+labels and General Support. That earlier run did not cover the Gradio interface.
