@@ -12,36 +12,40 @@ another order 0.75. Missing, malformed or competing entries return a miss
 with score 0. Routing thresholds are 0.55 and 0.60 respectively.
 English rules can miss paraphrases and spelling errors.
 
-## Reproduction
+## Verify the integrated backend
 
-Run `python -m pytest -q tests/test_retriever.py` on this branch.
-For the ticket tests use a separate combined checkout with the AI files,
-the backend and ticket tests from PR #6 (94b55d5), and the pipeline and
-router from PR #8 (49b0ea1). Install the pinned API and test dependencies.
-Start Ollama with the local model described in MODEL_CARD.md.
+Run from the repository root after installing the dependencies. The workflow
+tests use the real adapter and a fresh SQLite database in each test.
+The offline FAQ and outage checks replace only model generation. The original
+ticket unit tests also include isolated checks with a simulated adapter.
+
+```powershell
+python -m pytest -q tests/test_tickets.py tests/test_ticket_workflow.py
+```
+
+For six additional live FAQ checks, start the local model service described
+in the [model card](MODEL_CARD.md), then run the following in PowerShell.
 
 ```powershell
 $env:RUN_LIVE_QWEN = "1"
-python -m pytest -q tests
+python -m pytest -q tests/test_ticket_workflow.py
+Remove-Item Env:RUN_LIVE_QWEN
 ```
 
-On 28 December 2026 the combined run passed 72 tests in 25.74 seconds
-with one Starlette/AnyIO deprecation warning. This included 20 mocked
-wrapper tests, 38 classifier and retrieval tests, six original ticket
-tests and eight workflow tests. Six workflow cases used real Qwen.
-The workflow fixture connects PR #8 to PR #6 only inside FastAPI TestClient.
-It uses temporary SQLite files and verifies persistence in a new interpreter.
-No UI or deployed server was tested. PR #9 was excluded because it expects
-title-case intents and General instead of the agreed lowercase labels and
-General Support.
+| Check | Expected behavior |
+| --- | --- |
+| Supported FAQ | Exact FAQ answer and no new ticket |
+| Duplicate charge | One open Billing complaint with matching chat and database IDs |
+| Model outage | Inference is attempted and one ticket is saved |
+| Manual request | HTTP 201 with an open ticket |
+| Validation | Trim messages before checking 1–2,000 characters. Reject blank messages and unknown departments with 422. |
+| Status changes | Filter by status and confirm the resolved record persists in a fresh Python process |
+| Storage failure | HTTP 503 without a confirmation ID. Verify normal writes resume when storage is restored. |
 
-## Findings outside the passing suite
+## Earlier rehearsal
 
-- Unmodified PR #6 creates a ticket even for opening hours. Replace the
-  placeholder in backend/agent_client.py with delegation to the pipeline.
-- Sending three spaces to POST /chat or POST /tickets returned 200 and 201
-  respectively and wrote records. Trim before enforcing the 1–2000 character
-  limit and verify 422 with zero writes. Both endpoints accepted 2000
-  characters and rejected 2001.
-- Pointing TICKETS_DB at a missing parent directory returned HTTP 500 on
-  POST /tickets. Handle storage errors and return the planned 503.
+The original combined run of PRs #6 and #8 with the AI files passed 72
+checks using a test-only adapter replacement. Those results predate the
+permanent FastAPI connection. They exclude the separate PR #9 tests that
+expect title-case intents and General instead of the agreed lowercase
+labels and General Support. The Gradio frontend needs its own integration test.

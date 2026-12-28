@@ -57,10 +57,26 @@ A successful run returns the weekday opening time and `escalate=False`.
 If the model is unavailable, the agent requests a handoff. This direct check
 does not create tickets.
 
-The FastAPI adapter still escalates all messages and the standalone Gradio
-chat uses demo replies. They run separately with `python -m uvicorn backend.main:app`
-and `python gradio_app.py`. The [workflow tests](tests/test_ticket_workflow.py)
-temporarily connect the real pipeline inside their fixture.
+## Run the integrated API
+
+Start Ollama, then run `python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000`.
+Open [FastAPI docs](http://127.0.0.1:8000/docs) to try the routes with fictional data.
+The standalone Gradio chat still uses demo replies. Use the API for integration checks.
+
+- Send `{"message":"When do you open?"}` to `POST /chat`. A successful FAQ
+  answer has a null ticket ID and leaves the queue unchanged.
+- Send `{"message":"You charged me twice"}` to the same endpoint. The API
+  creates one Billing ticket. Verify its `ticket_id` with `GET /tickets/{ticket_id}`.
+- Use `POST /tickets` for an independent manual request only. Posting the same
+  escalation again creates another record. Confirm a handoff only after a
+  successful response with an ID.
+
+Settings are optional. Copy `.env.example` to `.env` for local overrides.
+Existing environment variables take priority. The default database is
+`data/tickets.db`. If your earlier checkout used `tickets.db` at the project
+root, set `TICKETS_DB=tickets.db` to keep reading that queue. The application
+creates missing parent folders. It does not move existing databases.
+See [workflow verification](docs/FAQ_AND_TICKET_TESTS.md) for the test steps.
 
 ## Use Cases (max 3)
 1. Customer enquiry answered from the company knowledge base.
