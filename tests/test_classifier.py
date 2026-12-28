@@ -1,14 +1,24 @@
+from typing import get_args
+
 import pytest
 
 from agent.classifier import INTENTS, classify
+from backend.schemas import Category
 
 
-@pytest.mark.parametrize("message,intent", [
-    ("What are your opening hours?", "Enquiry"),
-    ("I am very unhappy with your terrible service", "Complaint"),
-    ("My server is not working", "Report"),
-    ("Please cancel my subscription", "Request"),
-])
+def test_classifier_intents_match_ticket_categories():
+    assert set(INTENTS) == set(get_args(Category))
+
+
+@pytest.mark.parametrize(
+    "message,intent",
+    [
+        ("What are your opening hours?", "enquiry"),
+        ("I am very unhappy with your terrible service", "complaint"),
+        ("My server is not working", "report"),
+        ("Please cancel my subscription", "request"),
+    ],
+)
 def test_classify(message, intent):
     result = classify(message)
     assert result.intent == intent

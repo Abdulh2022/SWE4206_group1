@@ -81,10 +81,36 @@ test database. Keep the same database path when restarting FastAPI.
 | Restart FastAPI and refresh | Billing stays resolved and Technical Support stays open. |
 | Ask "When do you open?" in a new session with Ollama running | The answer leaves the count at two. Talk to a Human then creates a third ticket visible under All. |
 
+## Check classifier and router compatibility
+
+Run `python -m pytest -q tests/test_classifier.py tests/test_router.py` to
+compare the agent's labels with the ticket schema. Categories are `enquiry`,
+`complaint`, `report` and `request`. The default department is `General Support`.
+
+An enquiry qualifies for a model answer at intent confidence 0.55 and
+retrieval score 0.60. The tests lower each score separately to verify which
+condition triggers a handoff. A request to speak to a person takes priority
+even when both scores are high.
+
+## Run the full regression suite
+
+From the repository root, use the activated environment and run the offline
+checks first. The six live FAQ cases require Ollama with `qwen2.5:3b`.
+
+```powershell
+python -m pip check
+ruff check .
+$env:RUN_LIVE_QWEN = "0"
+python -m pytest -q -rs
+$env:RUN_LIVE_QWEN = "1"
+python -m pytest -q
+Remove-Item Env:RUN_LIVE_QWEN
+```
+
+The browser checks above are separate from the automated suite.
+
 ## Earlier rehearsal
 
-The original combined run of PRs #6 and #8 with the AI files passed 72
-checks using a test-only adapter replacement. Those results predate the
-permanent FastAPI connection. They exclude the separate PR #9 tests that
-expect title-case intents and General instead of the agreed lowercase
-labels and General Support. That earlier run did not cover the Gradio interface.
+The original rehearsal of PRs #6 and #8 with the AI files passed 72 checks
+using a test adapter. It predated the FastAPI integration, Gradio browser
+tests and the PR #9 checks for classifier and router labels.
