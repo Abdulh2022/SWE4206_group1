@@ -2,7 +2,7 @@
 
 **Course:** SWE4206 — Open-Source Software Development and Applications
 **Group:** 1
-**Model:** Qwen2.5-1.5B-Instruct (Apache 2.0) — https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct
+**Model:** [Qwen2.5-3B-Instruct via Ollama](docs/MODEL_CARD.md)
 
 ## Overview
 A customer support agent that understands enquiries, complaints, reports, and
@@ -26,33 +26,41 @@ department when it cannot confidently resolve an issue.
 | Abdullahi Isah | cst/23/SWE/OO1131| 
 
 ## Setup
-Use Python 3.10–3.12 (the pinned torch does not support 3.13).
 
-```bash
-git clone <repo-url>
-cd qwen-support-agent
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env            # Windows: copy .env.example .env
+Use Python 3.11 or 3.12 from the repository root. Activate a separate
+environment before installing the dependencies.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m pip check
+python -m pytest -q tests/test_retriever.py tests/test_qwen_wrapper.py
 ```
 
-Run the API first, then the app in a second terminal:
-```bash
-uvicorn backend.main:app
-python app/gradio_app.py
-```
-Run tests (no model download — model is mocked):
-```bash
-pytest -q
-```
+On Linux or macOS use `python3 -m venv .venv` and `source .venv/bin/activate`.
+The two test files above run without model weights.
 
 ## Model
-- **Model:** Qwen/Qwen2.5-1.5B-Instruct
-- **Params:** 1.5B
-- **License:** Apache 2.0
-- **Source:** https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct
-- Weights are loaded dynamically at runtime and are **never committed** to Git.
+
+Ollama runs [Qwen2.5-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF)
+locally. Follow the [model card](docs/MODEL_CARD.md) to install or import the
+model. Check `ollama list` for `qwen2.5:3b` before trying a live enquiry.
+Model files stay outside Git. The Qwen Research License limits model use to
+noncommercial research or evaluation.
+
+```bash
+python -c "from agent.pipeline import handle_message; print(handle_message('When do you open?'))"
+```
+
+A successful run returns the weekday opening time and `escalate=False`.
+If the model is unavailable, the agent requests a handoff. This direct check
+does not create tickets.
+
+The FastAPI adapter still escalates all messages and the standalone Gradio
+chat uses demo replies. They run separately with `python -m uvicorn backend.main:app`
+and `python gradio_app.py`. The [workflow tests](tests/test_ticket_workflow.py)
+temporarily connect the real pipeline inside their fixture.
 
 ## Use Cases (max 3)
 1. Customer enquiry answered from the company knowledge base.
@@ -72,4 +80,4 @@ Qwen2.5 wrapper) → Knowledge base + ticket store.
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
-Project code: MIT. Model: Apache 2.0.
+Project code: MIT. Model: [Qwen Research License](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/blob/main/LICENSE).
